@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 
 const dist = 'dist'
 const read = (path) => readFileSync(join(dist, path), 'utf8')
@@ -43,4 +44,25 @@ test('production host headers protect content and cache fingerprinted assets', (
     assert.ok(headers.includes(directive), 'Missing header rule: ' + directive)
   }
   assert.match(headers, /\/index\.html\s*\n\s*Cache-Control:\s*public, max-age=0, must-revalidate/)
+})
+
+test('content security policy allows exactly the inline scripts the page runs', () => {
+  const headers = read('_headers')
+  const csp = headers.match(/Content-Security-Policy:\s*(.+)/)?.[1]
+  assert.ok(csp, 'Missing Content-Security-Policy')
+  assert.match(csp, /default-src 'self'/)
+  assert.match(csp, /object-src 'none'/)
+  assert.match(csp, /frame-ancestors 'none'/)
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/)
+
+  // Executable inline scripts (not JSON-LD data blocks) must each be allowed by hash.
+  // If you edit the theme script in index.html, update the hash in public/_headers.
+  const html = read('index.html')
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(([, attributes]) => !/application\/ld\+json/.test(attributes))
+  assert.ok(inline.length >= 1, 'Expected the theme bootstrap script')
+  for (const [, , body] of inline) {
+    const hash = createHash('sha256').update(body).digest('base64')
+    assert.ok(csp.includes(`'sha256-${hash}'`), `CSP is missing 'sha256-${hash}' for an inline script`)
+  }
 })

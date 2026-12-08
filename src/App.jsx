@@ -9,26 +9,29 @@ import { ThemeProvider } from './context/ThemeContext'
 import { PROJECTS } from './data/projects'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
-import BoredWidget from './components/BoredWidget/BoredWidget'
-import ProjectDetail from './components/ProjectDetail'
 import Home from './pages/Home'
 import Projects from './pages/Projects'
+import ProjectDetail from './components/ProjectDetail'
 import Education from './pages/Education'
 import WorkExperience from './pages/WorkExperience'
 import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 import './App.css'
 
+// Routes are bundled together on purpose. Lazy-loading them was measured:
+// the route chunks were ~5 KB gzipped in total, and loading them separately
+// caused a visible layout shift (Lighthouse CLS ≈ 0.28) on direct visits.
+
 const SITE_NAME = 'Ahmad Ozair Yousufi'
 const SITE_URL = 'https://ahmadyousufi.dev'
-const DEFAULT_DESCRIPTION = 'Software Development student and QA Tester with full-stack project experience. Seeking a 2027 UK software engineering placement.'
+const DEFAULT_DESCRIPTION = 'Software Development student and commercial QA tester who builds and tests full-stack JavaScript applications. Seeking a 2027 UK software engineering placement.'
 
 const PAGES = {
   '/': { title: 'Software Developer & QA Tester', description: DEFAULT_DESCRIPTION },
-  '/projects': { title: 'Projects', description: 'Explore React, Node.js, PostgreSQL and React Native projects by Ahmad Ozair Yousufi.' },
-  '/education': { title: 'Education', description: 'Software development education, training and technical skills.' },
-  '/work-experience': { title: 'Work Experience', description: 'Commercial QA testing and earlier work experience.' },
-  '/contact': { title: 'Contact', description: 'Contact Ahmad Ozair Yousufi about a software engineering placement or development opportunity.' },
+  '/projects': { title: 'Projects', description: 'Case studies of NC News, Virtual Exhibition and My Plants: React, Node.js, Express, PostgreSQL and React Native projects by Ahmad Ozair Yousufi.' },
+  '/education': { title: 'Education', description: 'BSc (Hons) Software Development with placement year at the University of Staffordshire, Northcoders full-stack bootcamp and earlier study.' },
+  '/work-experience': { title: 'Work Experience', description: 'Commercial QA testing at Next 15, freelance and contract web development, and earlier work experience.' },
+  '/contact': { title: 'Contact', description: 'Contact Ahmad Ozair Yousufi about a 2027 software engineering placement or a development role.' },
 }
 
 function RouteEffects() {
@@ -92,7 +95,6 @@ function App() {
             </Routes>
           </main>
           <Footer />
-          <BoredWidget />
         </div>
       </BrowserRouter>
     </ThemeProvider>

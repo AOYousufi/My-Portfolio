@@ -8,7 +8,7 @@ test('visitor can open a featured project case study', async ({ page }) => {
   await expect(page).toHaveURL(/\/projects$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Read NC News case study' }).click()
+  await page.getByRole('link', { name: 'Read the NC News case study' }).click()
   await expect(page).toHaveURL(/\/projects\/nc-news$/)
   await expect(page.getByRole('heading', { level: 1, name: 'NC News' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Backend source/ })).toHaveAttribute(
@@ -108,13 +108,31 @@ test('mobile menu works without horizontal overflow', async ({ page }) => {
   expect(width.page, JSON.stringify({ overflowElements, ancestors }, null, 2)).toBeLessThanOrEqual(width.viewport + 2)
 })
 
-test('invalid stored theme falls back to dark and replaces the bad value', async ({ page }) => {
+test('without a saved choice the theme follows the system setting', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
+
+  // A system change mid-visit is followed without a reload...
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible()
+
+  // ...until the visitor makes their own choice.
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('invalid stored theme falls back to the system setting and is removed', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.addInitScript(() => localStorage.setItem('ay-theme', 'unexpected-theme'))
   await page.goto('/')
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('ay-theme'))).toBe('dark')
+  expect(await page.evaluate(() => localStorage.getItem('ay-theme'))).toBeNull()
 })
 
 test('theme toggle works even when local storage access is blocked', async ({ page }) => {
@@ -126,21 +144,23 @@ test('theme toggle works even when local storage access is blocked', async ({ pa
   })
   await page.goto('/')
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.getByRole('button', { name: 'Switch to light mode' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeFocused()
 })
 
-test('light theme persists between routes and refreshes', async ({ page }) => {
+test('a chosen theme persists between routes and refreshes', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Switch to light mode' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0d1733')
   await page.goto('/education')
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
-for (const route of ['/', '/projects', '/education', '/contact']) {
+for (const route of ['/', '/projects', '/projects/virtual-exhibition', '/projects/my-plants', '/education', '/contact', '/not-a-real-route']) {
   test(`serious accessibility issues: ${route}`, async ({ page }) => {
     await page.goto(route)
     const results = await new AxeBuilder({ page })
@@ -157,13 +177,14 @@ for (const route of ['/', '/projects', '/education', '/contact']) {
   })
 }
 
-test('light theme stays accessible across key pages', async ({ page }) => {
+test('dark theme stays accessible across key pages', async ({ page }) => {
   await page.goto('/projects')
-  await page.getByRole('button', { name: 'Switch to light mode' }).click()
-  for (const route of ['/projects', '/education', '/contact']) {
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  for (const route of ['/', '/projects', '/projects/nc-news', '/work-experience', '/education', '/contact']) {
     await page.goto(route)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     const result = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
     const serious = result.violations.filter((item) => ['serious', 'critical'].includes(item.impact))
     expect(serious, JSON.stringify({
@@ -187,25 +208,32 @@ test('mobile contact layout is accessible', async ({ page }) => {
   })), null, 2)).toEqual([])
 })
 
-test('light theme uses shaded surfaces rather than white-on-white', async ({ page }) => {
-  await page.goto('/projects')
-  await page.getByRole('button', { name: 'Switch to light mode' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  const colors = await page.evaluate(() => {
-    const css = getComputedStyle(document.documentElement)
-    const get = (selector) => getComputedStyle(document.querySelector(selector))
-    return {
-      page: css.getPropertyValue('--bg-base').trim().toLowerCase(),
-      card: get('.project-card').backgroundColor,
-      navbar: get('.navbar').backgroundColor,
-      footer: get('.footer').backgroundColor,
-      cardText: get('.card-title').color
-    }
-  })
-  expect(colors.page).not.toBe('#ffffff')
-  expect(colors.card).not.toBe('rgb(255, 255, 255)')
-  expect(colors.navbar).not.toBe('rgb(255, 255, 255)')
-  expect(colors.footer).not.toBe('rgb(255, 255, 255)')
-  expect(colors.card).not.toBe(colors.navbar)
-  expect(colors.cardText).not.toBe(colors.card)
+test('surfaces stay distinguishable in both themes', async ({ page }) => {
+  await page.goto('/projects/nc-news')
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const colors = await page.evaluate(() => {
+      const get = (selector) => getComputedStyle(document.querySelector(selector))
+      return {
+        page: get('body').backgroundColor,
+        text: get('body').color,
+        panel: get('.trace__result').backgroundColor,
+        footer: get('.site-footer').backgroundColor,
+      }
+    })
+    expect(colors.page).not.toBe('rgb(255, 255, 255)')
+    expect(colors.panel).not.toBe(colors.page)
+    expect(colors.footer).not.toBe(colors.page)
+    expect(colors.text).not.toBe(colors.page)
+  }
+})
+
+test('pages reflow at 320px without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const route of ['/', '/projects', '/projects/nc-news', '/work-experience', '/education', '/contact']) {
+    await page.goto(route)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, route).toBeLessThanOrEqual(0)
+  }
 })

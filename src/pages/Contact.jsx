@@ -1,213 +1,175 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { useReducedMotion } from '../hooks/useReducedMotion'
+import { useRef, useState } from 'react'
+import ExternalLink from '../components/ExternalLink'
+import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '../data/profile'
 import './Contact.css'
 
-const EMAIL = 'ozairyousufi1400@gmail.com'
-
-const INFO_RGB  = '0,212,255'
-const FORM_RGB  = '79,142,255'
+const ERRORS = {
+  name: 'Please enter your name.',
+  message: 'Please write at least 10 characters.',
+}
 
 function Contact() {
-  const [name, setName]       = useState('')
-  const [email, setEmail]     = useState('')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [errors, setErrors] = useState({})
+  const [copyStatus, setCopyStatus] = useState('')
 
-  const sectionRef  = useRef(null)
-  const infoSpotRef = useRef(null)
-  const formSpotRef = useRef(null)
   const nameInputRef = useRef(null)
   const messageInputRef = useRef(null)
-  const reducedMotion = useReducedMotion()
 
-  useEffect(() => {
-    const section = sectionRef.current
-    if (!section) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          section.classList.add('section-visible')
-          section.querySelectorAll('.contact-panel').forEach((panel) => {
-            panel.classList.add('card-visible')
-          })
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.05 }
-    )
-
-    observer.observe(section)
-    return () => observer.disconnect()
-  }, [])
-
-  const makeSpotMove = useCallback((spotRef, rgb) => (e) => {
-    if (reducedMotion) return
-    const panel = e.currentTarget
-    const rect = panel.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) / rect.width) * 100
-    const y = ((e.clientY - rect.top) / rect.height) * 100
-    if (spotRef.current) {
-      spotRef.current.style.background =
-        `radial-gradient(circle at ${x}% ${y}%, rgba(${rgb},0.13) 0%, transparent 60%)`
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopyStatus('Email address copied.')
+    } catch {
+      setCopyStatus('Copying isn’t available here. Select the address above to copy it.')
     }
-  }, [reducedMotion])
+  }
 
-  const makeSpotLeave = useCallback((spotRef) => () => {
-    if (spotRef.current) spotRef.current.style.background = ''
-  }, [])
-
+  // Native validation handles empty fields and the email format. These checks
+  // catch input that only contains spaces, and keep the error on screen.
   const handleSubmit = (e) => {
     e.preventDefault()
     const cleanName = name.trim()
     const cleanMessage = message.trim()
 
-    if (!cleanName) {
-      nameInputRef.current?.setCustomValidity('Please enter your name.')
-      nameInputRef.current?.reportValidity()
+    const nextErrors = {}
+    if (!cleanName) nextErrors.name = ERRORS.name
+    if (cleanMessage.length < 10) nextErrors.message = ERRORS.message
+    setErrors(nextErrors)
+
+    nameInputRef.current?.setCustomValidity(nextErrors.name || '')
+    messageInputRef.current?.setCustomValidity(nextErrors.message || '')
+
+    if (nextErrors.name) {
+      nameInputRef.current?.focus()
       return
     }
-    if (cleanMessage.length < 10) {
-      messageInputRef.current?.setCustomValidity('Please write at least 10 characters.')
-      messageInputRef.current?.reportValidity()
+    if (nextErrors.message) {
+      messageInputRef.current?.focus()
       return
     }
 
     const subject = encodeURIComponent(`Portfolio enquiry from ${cleanName}`)
-    const body    = encodeURIComponent(
+    const body = encodeURIComponent(
       `Hi Ahmad,\n\n${cleanMessage}\n\nBest regards,\n${cleanName}\n${email.trim()}`
     )
     window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`
   }
 
+  const clearError = (field, input) => {
+    input.setCustomValidity('')
+    setErrors((current) => ({ ...current, [field]: undefined }))
+  }
+
   return (
-    <section className="contact-section" ref={sectionRef}>
-      <div className="contact-grid-bg" aria-hidden="true" />
+    <div className="page">
+      <header className="page-head">
+        <h1 className="title">Contact</h1>
+        <p className="lede">Email is the quickest way to reach me.</p>
+      </header>
 
-      <div className="contact-heading">
-        <h1 className="contact-title">Get In Touch</h1>
-        <div className="contact-title-line" aria-hidden="true" />
-        <p className="contact-eyebrow">Placements, engineering and project opportunities</p>
-      </div>
-
-      <div className="contact-grid">
-        <div
-          className="contact-panel contact-info"
-          style={{ '--card-accent': '#00d4ff', '--entrance-delay': '0s' }}
-          onMouseMove={makeSpotMove(infoSpotRef, INFO_RGB)}
-          onMouseLeave={makeSpotLeave(infoSpotRef)}
-        >
-          <div ref={infoSpotRef} className="contact-spotlight" />
-          <div className="contact-border-glow" />
-
-          <h2 className="contact-info-heading">Direct Email</h2>
-          <a href={`mailto:${EMAIL}`} className="contact-email-link">
-            {EMAIL}
-          </a>
-
-          <div className="contact-divider" />
-
-          <h3 className="contact-tips-heading">What to include</h3>
-          <ul className="contact-tips">
-            <li>Software engineering placement opportunities</li>
-            <li>QA and web development roles</li>
-            <li>Project enquiries and collaborations</li>
-            <li>Any useful links or context</li>
+      <section className="sheet" aria-labelledby="email-heading">
+        <h2 id="email-heading" className="sheet__label">Direct email</h2>
+        <div className="sheet__body contact-email">
+          <a href={`mailto:${EMAIL}`} className="contact-email__address">{EMAIL}</a>
+          <div className="contact-email__actions">
+            <button type="button" className="button button--quiet" onClick={copyEmail}>
+              Copy email address
+            </button>
+            <p className="contact-email__status" role="status">{copyStatus}</p>
+          </div>
+          <ul className="text-links">
+            <li><ExternalLink href={LINKEDIN_URL}>LinkedIn</ExternalLink></li>
+            <li><ExternalLink href={GITHUB_URL}>GitHub</ExternalLink></li>
           </ul>
-
-          <div className="contact-divider" />
-
-          <div className="contact-social-row">
-            <a
-              href="https://github.com/AOYousufi"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="contact-social-link"
-            >
-              GitHub
-            </a>
-            <a
-              href="https://www.linkedin.com/in/ahmad-ozair-yousufi-08b469326"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="contact-social-link"
-            >
-              LinkedIn
-            </a>
-          </div>
         </div>
+      </section>
 
-        <form
-          className="contact-panel contact-form"
-          style={{ '--card-accent': '#4f8eff', '--entrance-delay': '0.15s' }}
-          onMouseMove={makeSpotMove(formSpotRef, FORM_RGB)}
-          onMouseLeave={makeSpotLeave(formSpotRef)}
-          onSubmit={handleSubmit}
-        >
-          <div ref={formSpotRef} className="contact-spotlight" />
-          <div className="contact-border-glow" />
+      <section className="sheet" aria-labelledby="helps-heading">
+        <h2 id="helps-heading" className="sheet__label">Useful to include</h2>
+        <div className="sheet__body">
+          <ul className="contact-helps">
+            <li>The role and the team it sits in</li>
+            <li>Start date and length, for a placement</li>
+            <li>Location, and whether it’s on-site, hybrid or remote</li>
+            <li>How to apply, or what the next step is</li>
+          </ul>
+        </div>
+      </section>
 
-          <h2 className="contact-info-heading">Send a Message</h2>
+      <section className="sheet" aria-labelledby="form-heading">
+        <h2 id="form-heading" className="sheet__label">Write a message</h2>
+        <div className="sheet__body">
+          <p className="contact-form__note">
+            This form doesn’t send anything by itself. It opens your email application with your
+            message filled in; press Send there to deliver your message.
+          </p>
 
-          <div className="form-group">
-            <label htmlFor="contact-name" className="form-label">Name</label>
-            <input
-              id="contact-name"
-              ref={nameInputRef}
-              type="text"
-              autoComplete="name"
-              maxLength={100}
-              className="form-input"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => {
-                e.currentTarget.setCustomValidity('')
-                setName(e.target.value)
-              }}
-              required
-            />
-          </div>
+          <form className="contact-form" onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="contact-name" className="field__label">Name</label>
+              <input
+                id="contact-name"
+                ref={nameInputRef}
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                className="field__input"
+                value={name}
+                onChange={(e) => {
+                  clearError('name', e.currentTarget)
+                  setName(e.target.value)
+                }}
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                required
+              />
+              {errors.name && <p id="contact-name-error" className="field__error">{errors.name}</p>}
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="contact-email" className="form-label">Email</label>
-            <input
-              id="contact-email"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              className="form-input"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+            <div className="field">
+              <label htmlFor="contact-email" className="field__label">Email</label>
+              <input
+                id="contact-email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                className="field__input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="contact-message" className="form-label">Message</label>
-            <textarea
-              id="contact-message"
-              ref={messageInputRef}
-              className="form-input form-textarea"
-              placeholder="Tell me about your project or opportunity…"
-              rows={5}
-              minLength={10}
-              maxLength={3000}
-              value={message}
-              onChange={(e) => {
-                e.currentTarget.setCustomValidity('')
-                setMessage(e.target.value)
-              }}
-              required
-            />
-          </div>
+            <div className="field">
+              <label htmlFor="contact-message" className="field__label">Message</label>
+              <p id="contact-message-hint" className="field__hint">At least 10 characters.</p>
+              <textarea
+                id="contact-message"
+                ref={messageInputRef}
+                className="field__input field__input--area"
+                rows={6}
+                minLength={10}
+                maxLength={3000}
+                value={message}
+                onChange={(e) => {
+                  clearError('message', e.currentTarget)
+                  setMessage(e.target.value)
+                }}
+                aria-invalid={errors.message ? true : undefined}
+                aria-describedby={errors.message ? 'contact-message-hint contact-message-error' : 'contact-message-hint'}
+                required
+              />
+              {errors.message && <p id="contact-message-error" className="field__error">{errors.message}</p>}
+            </div>
 
-          <button type="submit" className="btn-primary contact-submit">
-            Draft email in my email app →
-          </button>
-          <p className="contact-form-note">This opens your email application. Please press Send there to deliver your message. You can also email me directly using the address on this page.</p>
-        </form>
-      </div>
-    </section>
+            <button type="submit" className="button">Draft email in my email app</button>
+          </form>
+        </div>
+      </section>
+    </div>
   )
 }
 

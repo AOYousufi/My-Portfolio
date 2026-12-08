@@ -1,0 +1,321 @@
+.trace__endpoint {
+  margin-bottom: var(--space-5);
+  color: var(--ink-soft);
+}
+
+.trace__endpoint code {
+  padding: 2px var(--space-1);
+  border-radius: var(--radius);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 0.92em;
+}
+
+/* ---------- Scenario picker ---------- */
+
+.trace__scenarios {
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  border: 0;
+}
+
+.trace__legend {
+  margin-bottom: var(--space-3);
+  font-stretch: var(--semi-wide);
+  font-weight: 700;
+}
+
+.trace__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.trace__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.trace__option:hover {
+  background: var(--wash);
+}
+
+.trace__option input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--cobalt);
+  cursor: pointer;
+}
+
+.trace__option:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* The native radio stays visible as the real control; give it room to show focus. */
+.trace__option input:focus-visible {
+  outline-offset: 4px;
+}
+
+.trace__option:has(input:checked) input:focus-visible {
+  outline-color: var(--paper);
+}
+
+/* ---------- Steps ---------- */
+
+.trace__layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 1000px) {
+  .trace__layout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas: 'path result';
+    align-items: start;
+  }
+
+  .trace__path {
+    grid-area: path;
+  }
+
+  /* Not sticky: the panel can be taller than a laptop viewport, and a sticky
+     panel would hide its own "Proved by" list until the steps end. */
+  .trace__result {
+    grid-area: result;
+  }
+}
+
+.trace__path > .trace__result-heading {
+  margin-bottom: var(--space-4);
+}
+
+.trace__steps {
+  --marker: 1.25rem;
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.trace-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--marker) minmax(0, 1fr);
+  gap: var(--space-4);
+  max-width: none;
+}
+
+/* Connector from this step's marker down to the next one. Inked only when the
+   request travelled it; the per-step delay reads as a signal moving down. */
+.trace-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-1) + var(--marker));
+  bottom: calc(-1 * var(--space-5) - var(--space-1));
+  left: calc(var(--marker) / 2 - 1px);
+  width: 2px;
+  background: var(--rule);
+  transition: background-color 200ms ease;
+}
+
+.trace-step.is-travelled::before {
+  background: var(--ink);
+  transition-delay: calc(var(--i) * 70ms);
+}
+
+.trace-step__marker {
+  position: relative;
+  z-index: 1;
+  width: var(--marker);
+  height: var(--marker);
+  margin-top: var(--space-1);
+  border: 2px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.is-pass .trace-step__marker {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* Stop is a square, not just a different colour. */
+.is-stop .trace-step__marker {
+  border-color: var(--stop);
+  border-radius: 2px;
+  background: var(--stop);
+}
+
+.is-handled .trace-step__marker {
+  border-color: var(--stop);
+  border-style: dashed;
+}
+
+.trace-step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.trace-step__name {
+  font-size: var(--step-1);
+  font-stretch: var(--semi-wide);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.trace-step__state {
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.is-pass .trace-step__state {
+  color: var(--pass);
+}
+
+.is-stop .trace-step__state,
+.is-handled .trace-step__state {
+  color: var(--stop);
+}
+
+.is-skip .trace-step__name,
+.is-skip .trace-step__job {
+  color: var(--ink-soft);
+}
+
+.trace-step__job {
+  margin-top: var(--space-1);
+}
+
+.trace-step__code {
+  margin-top: var(--space-2);
+}
+
+.trace-step__code summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cobalt);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trace-step__code[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.trace-step__code a {
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding-block: var(--space-1);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.trace pre {
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  /* Wrap instead of scrolling sideways so nothing hides at 320px or 400% zoom. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Result ---------- */
+
+.trace__result {
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.trace__result .trace__http {
+  background: var(--paper);
+}
+
+.trace__result-heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--step-0);
+  font-stretch: var(--semi-wide);
+  font-weight: 700;
+}
+
+.trace__result-heading:not(:first-child) {
+  margin-top: var(--space-5);
+}
+
+.trace__status {
+  font-weight: 600;
+}
+
+.trace__status::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.5em;
+  vertical-align: -0.05em;
+}
+
+.trace__status.is-pass {
+  color: var(--pass);
+}
+
+.trace__status.is-pass::before {
+  border-radius: 50%;
+  background: var(--pass);
+}
+
+.trace__status.is-stop {
+  color: var(--stop);
+}
+
+.trace__status.is-stop::before {
+  border-radius: 1px;
+  background: var(--stop);
+}
+
+.trace__explanation {
+  margin-top: var(--space-4);
+}
+
+.trace__tests {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+}
+
+.trace__tests q {
+  font-weight: 600;
+}
+
+.trace__all-tests {
+  margin-top: var(--space-3);
+  font-size: var(--step--1);
+}
+
+.trace__all-tests a {
+  display: inline-block;
+  padding-block: var(--space-2);
+  font-weight: 600;
+}

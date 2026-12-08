@@ -1,138 +1,52 @@
 #!/usr/bin/env node
-import { deflateSync } from 'zlib'
-import { writeFileSync } from 'fs'
+// Renders public/og-image.png (1200×630), the preview shown when the site is
+// shared on LinkedIn and elsewhere. It uses the same fonts, colours and
+// portrait as the site, rendered in headless Chromium.
+//
+// Needs the browser test tools, which are not saved as dependencies:
+//   npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.56.1
+//   npx playwright install chromium
+//   node scripts/gen-og-image.mjs
+import { chromium } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
-// CRC32 lookup table
-const crcTable = new Uint32Array(256)
-for (let n = 0; n < 256; n++) {
-  let c = n
-  for (let k = 0; k < 8; k++) c = (c & 1) ? 0xedb88320 ^ (c >>> 1) : (c >>> 1)
-  crcTable[n] = c
-}
-const crc32 = buf => {
-  let c = 0xffffffff
-  for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8)
-  return (c ^ 0xffffffff) >>> 0
-}
+const root = new URL('..', import.meta.url)
+// Inlined as data URLs: a page built with setContent cannot load file:// URLs.
+const asset = (path, type) => `data:${type};base64,${readFileSync(new URL(path, root)).toString('base64')}`
+const outPath = fileURLToPath(new URL('public/og-image.png', root))
 
-function buildPNG(width, height, pixels) {
-  const makeChunk = (type, data) => {
-    const typeBuf = Buffer.from(type)
-    const len = Buffer.alloc(4); len.writeUInt32BE(data.length)
-    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])))
-    return Buffer.concat([len, typeBuf, data, crc])
+const html = `<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  @font-face {
+    font-family: 'Archivo';
+    src: url('${asset('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2', 'font/woff2')}') format('woff2');
+    font-weight: 100 900; font-stretch: 62% 125%;
   }
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4)
-  ihdr[8] = 8; ihdr[9] = 6  // 8-bit RGBA
-  const raw = Buffer.alloc(height * (1 + width * 4))
-  for (let y = 0; y < height; y++) {
-    raw[y * (1 + width * 4)] = 0
-    for (let x = 0; x < width; x++) {
-      const pi = (y * width + x) * 4
-      const ri = y * (1 + width * 4) + 1 + x * 4
-      raw[ri] = pixels[pi]; raw[ri+1] = pixels[pi+1]
-      raw[ri+2] = pixels[pi+2]; raw[ri+3] = pixels[pi+3]
-    }
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    width: 1200px; height: 630px; padding: 72px 80px;
+    display: grid; grid-template-columns: 1fr 336px; gap: 64px; align-items: center;
+    background: #edf0f4; color: #13235a; font-family: 'Archivo', sans-serif;
   }
-  return Buffer.concat([
-    Buffer.from([137,80,78,71,13,10,26,10]),
-    makeChunk('IHDR', ihdr),
-    makeChunk('IDAT', deflateSync(raw, { level: 6 })),
-    makeChunk('IEND', Buffer.alloc(0))
-  ])
-}
+  h1 { font-size: 88px; font-stretch: 125%; font-weight: 820; line-height: 0.98; letter-spacing: -0.02em; }
+  p { margin-top: 32px; font-size: 34px; font-stretch: 112%; font-weight: 650; line-height: 1.2; max-width: 20ch; }
+  .url { margin-top: 40px; padding-top: 20px; border-top: 3px solid #13235a; font-size: 24px; font-weight: 600; color: #3b4b7a; }
+  .photo { background: #14245c; isolation: isolate; }
+  .photo img { display: block; width: 336px; height: 420px; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: screen; }
+</style></head><body>
+  <div>
+    <h1>Ahmad Ozair Yousufi</h1>
+    <p>I build full-stack web apps and test them like they’re going to production.</p>
+    <div class="url">ahmadyousufi.dev</div>
+  </div>
+  <div class="photo"><img src="${asset('src/assets/portrait-704.jpg', 'image/jpeg')}" alt=""></div>
+</body></html>`
 
-const W = 1200, H = 630
-const pixels = Buffer.alloc(W * H * 4)
-
-// Fill background #090c18
-for (let i = 0; i < W * H; i++) {
-  pixels[i*4]=9; pixels[i*4+1]=12; pixels[i*4+2]=24; pixels[i*4+3]=255
-}
-
-const setPixel = (x, y, r, g, b, a = 255) => {
-  x = Math.round(x); y = Math.round(y)
-  if (x < 0 || x >= W || y < 0 || y >= H) return
-  const i = (y * W + x) * 4
-  // Alpha blend over bg
-  const fa = a / 255, ia = 1 - fa
-  pixels[i]   = Math.round(r * fa + pixels[i]   * ia)
-  pixels[i+1] = Math.round(g * fa + pixels[i+1] * ia)
-  pixels[i+2] = Math.round(b * fa + pixels[i+2] * ia)
-  pixels[i+3] = 255
-}
-
-const drawDisc = (cx, cy, r, R, G, B) => {
-  const ir = Math.ceil(r)
-  for (let dy = -ir; dy <= ir; dy++)
-    for (let dx = -ir; dx <= ir; dx++) {
-      const d2 = dx*dx + dy*dy, r2 = r*r
-      if (d2 <= r2) setPixel(cx+dx, cy+dy, R, G, B)
-      else if (d2 <= (r+0.8)*(r+0.8)) {
-        // Anti-alias edge
-        const a = Math.round(255 * (1 - (Math.sqrt(d2) - r) / 0.8))
-        setPixel(cx+dx, cy+dy, R, G, B, a)
-      }
-    }
-}
-
-const drawLine = (x0, y0, x1, y1, r, R, G, B) => {
-  const dx = x1-x0, dy = y1-y0
-  const len = Math.sqrt(dx*dx + dy*dy)
-  const steps = Math.ceil(len * 2.5)
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps
-    drawDisc(x0 + dx*t, y0 + dy*t, r, R, G, B)
-  }
-}
-
-const drawQBezier = (x0, y0, cx, cy, x1, y1, r, R, G, B) => {
-  const steps = 300
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps, mt = 1 - t
-    drawDisc(mt*mt*x0 + 2*mt*t*cx + t*t*x1, mt*mt*y0 + 2*mt*t*cy + t*t*y1, r, R, G, B)
-  }
-}
-
-// SVG viewBox 0 0 200 200 → scale to 320px square, centered
-const S  = 2.6
-const OX = (W - 200 * S) / 2
-const OY = (H - 200 * S) / 2
-const tx = x => OX + x * S
-const ty = y => OY + y * S
-const sw = (14 * S) / 2   // half stroke-width in pixels
-
-// Subtle glow layer first (draw at lower opacity, larger radius)
-const glowR = sw * 2.2
-const drawGlowLine = (x0, y0, x1, y1) => {
-  const dx = x1-x0, dy = y1-y0
-  const len = Math.sqrt(dx*dx+dy*dy)
-  const steps = Math.ceil(len)
-  for (let i = 0; i <= steps; i++) {
-    const t = i/steps, gx = x0+dx*t, gy = y0+dy*t
-    drawDisc(gx, gy, glowR, 74, 184, 192, 30)
-  }
-}
-drawGlowLine(tx(32), ty(158), tx(72), ty(32))
-drawGlowLine(tx(72), ty(32), tx(112), ty(158))
-drawGlowLine(tx(158), ty(102), tx(136), ty(36))
-drawGlowLine(tx(158), ty(102), tx(180), ty(36))
-drawGlowLine(tx(158), ty(102), tx(158), ty(158))
-
-// A — two diagonal strokes
-drawLine(tx(32), ty(158), tx(72), ty(32),  sw, 255, 255, 255)
-drawLine(tx(72), ty(32),  tx(112), ty(158), sw, 255, 255, 255)
-
-// Teal hook — two quadratic beziers
-drawQBezier(tx(32), ty(158), tx(32), ty(175), tx(50), ty(175), sw, 74, 184, 192)
-drawQBezier(tx(50), ty(175), tx(68), ty(175), tx(68), ty(158), sw, 74, 184, 192)
-
-// Y — two arms + stem
-drawLine(tx(158), ty(102), tx(136), ty(36), sw, 255, 255, 255)
-drawLine(tx(158), ty(102), tx(180), ty(36), sw, 255, 255, 255)
-drawLine(tx(158), ty(102), tx(158), ty(158), sw, 255, 255, 255)
-
-const outPath = new URL('../public/og-image.png', import.meta.url).pathname
-writeFileSync(outPath, buildPNG(W, H, pixels))
-console.log(`og-image.png written to ${outPath} (${W}×${H})`)
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
+await page.setContent(html, { waitUntil: 'load' })
+await page.evaluate(() => document.fonts.ready)
+await page.screenshot({ path: outPath })
+await browser.close()
+console.log(`og-image.png written to ${outPath} (1200×630)`)

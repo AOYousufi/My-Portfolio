@@ -3,20 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Apply the saved theme before styles render to prevent a light/dark flash. -->
+    <!-- Apply the saved theme (or the system preference) before styles render to prevent a flash. Keep in step with ThemeContext.jsx. -->
     <script>
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('ay-theme') === 'light' ? 'light' : 'dark';
-      } catch {
-        document.documentElement.dataset.theme = 'dark';
-      }
+      (function () {
+        var theme;
+        try {
+          var saved = localStorage.getItem('ay-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        if (!theme) theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        if (theme === 'dark') {
+          document.addEventListener('DOMContentLoaded', function () {
+            document.querySelector('meta[name="theme-color"]').content = '#0d1733';
+          });
+        }
+      })();
     </script>
 
     <!-- Primary SEO -->
-    <title>Ahmad Ozair Yousufi | Software Development Student & QA Tester</title>
-    <meta name="description" content="Software Development student and QA Tester with full-stack experience in React, Node.js, Express and PostgreSQL. Seeking a 2027 UK software engineering placement." />
-    <meta name="keywords" content="Ahmad Yousufi, software developer, React, Node.js, Express, PostgreSQL, JavaScript, Staffordshire, junior developer, full stack, Northcoders" />
+    <title>Ahmad Ozair Yousufi | Software Developer &amp; QA Tester</title>
+    <meta name="description" content="Software Development student and commercial QA tester who builds and tests full-stack JavaScript applications. Seeking a 2027 UK software engineering placement." />
     <meta name="author" content="Ahmad Ozair Yousufi" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://ahmadyousufi.dev/" />
@@ -26,28 +33,26 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
-    <meta name="theme-color" content="#090c18" />
-    <meta name="msapplication-TileColor" content="#090c18" />
+    <meta name="theme-color" content="#edf0f4" />
 
-    <!-- Open Graph (Facebook, LinkedIn previews) -->
+    <!-- Open Graph (LinkedIn and other link previews) -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ahmadyousufi.dev/" />
-    <meta property="og:title" content="Ahmad Ozair Yousufi | Software Development Student & QA Tester" />
-    <meta property="og:description" content="Software Development student, QA Tester and full-stack developer seeking a 2027 UK software engineering placement." />
+    <meta property="og:title" content="Ahmad Ozair Yousufi | Software Developer &amp; QA Tester" />
+    <meta property="og:description" content="I build full-stack web apps and test them like they are going to production. Seeking a 2027 UK software engineering placement." />
     <meta property="og:image" content="https://ahmadyousufi.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ahmad Ozair Yousufi, software developer and QA tester" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:site_name" content="Ahmad Ozair Yousufi" />
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://ahmadyousufi.dev/" />
-    <meta name="twitter:title" content="Ahmad Ozair Yousufi | Software Development Student & QA Tester" />
-    <meta name="twitter:description" content="Software Development student and QA Tester with full-stack development experience." />
+    <meta name="twitter:title" content="Ahmad Ozair Yousufi | Software Developer &amp; QA Tester" />
+    <meta name="twitter:description" content="I build full-stack web apps and test them like they are going to production." />
     <meta name="twitter:image" content="https://ahmadyousufi.dev/og-image.png" />
 
-    <!-- Structured Data (Google rich results) -->
+    <!-- Structured data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -55,41 +60,36 @@
       "name": "Ahmad Ozair Yousufi",
       "url": "https://ahmadyousufi.dev",
       "jobTitle": "Software Development Student and QA Tester",
-      "description": "Software Development student and QA Tester with full-stack experience in React, Node.js, Express and PostgreSQL",
+      "description": "Software Development student and commercial QA tester with full-stack experience in React, Node.js, Express and PostgreSQL.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Stone",
         "addressRegion": "Staffordshire",
         "addressCountry": "GB"
       },
-      "alumniOf": [
-        {
-          "@type": "EducationalOrganization",
-          "name": "University of Staffordshire"
-        },
-        {
-          "@type": "EducationalOrganization",
-          "name": "Northcoders"
-        }
-      ],
-      "knowsAbout": ["JavaScript", "React", "Node.js", "Express", "PostgreSQL", "REST APIs", "Git"],
+      "affiliation": {
+        "@type": "CollegeOrUniversity",
+        "name": "University of Staffordshire"
+      },
+      "alumniOf": {
+        "@type": "EducationalOrganization",
+        "name": "Northcoders"
+      },
+      "knowsAbout": ["JavaScript", "React", "Node.js", "Express", "PostgreSQL", "REST APIs", "Software testing", "Git"],
       "sameAs": [
         "https://www.linkedin.com/in/ahmad-ozair-yousufi-08b469326",
         "https://github.com/AOYousufi"
       ]
     }
     </script>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <noscript>
-      <style>.ls-overlay { display: none; }</style>
-      <p style="text-align:center;padding:2rem;color:white;background:#090c18;">
-        Please enable JavaScript to view this portfolio.
+      <p style="max-width:40rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.5;">
+        This portfolio needs JavaScript. You can reach Ahmad Ozair Yousufi at
+        <a href="mailto:ozairyousufi1400@gmail.com">ozairyousufi1400@gmail.com</a>,
+        on <a href="https://github.com/AOYousufi">GitHub</a> or on
+        <a href="https://www.linkedin.com/in/ahmad-ozair-yousufi-08b469326">LinkedIn</a>.
       </p>
     </noscript>
     <div id="root"></div>

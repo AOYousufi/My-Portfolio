@@ -28,73 +28,50 @@ test('Escape closes the mobile menu and returns focus to its toggle', async ({ p
   await expect(page.locator('#main-content')).toBeFocused()
 })
 
-test('terminal permits Tab navigation and restores focus after Escape', async ({ page }) => {
-  await page.goto('/')
-  const trigger = page.getByRole('button', { name: 'Open interactive terminal Easter egg' })
-  await trigger.focus()
+test('request trace scenarios are a keyboard-operable radio group', async ({ page }) => {
+  await page.goto('/projects/nc-news')
+  const group = page.getByRole('group', { name: 'What the client sends' })
+  const valid = group.getByRole('radio', { name: 'Valid comment' })
+  await expect(valid).toBeChecked()
+  await expect(page.locator('.trace__result')).toContainText('201 Created')
+
+  await valid.focus()
+  await page.keyboard.press('ArrowRight')
+  const noToken = group.getByRole('radio', { name: 'No token' })
+  await expect(noToken).toBeChecked()
+  await expect(noToken).toBeFocused()
+  await expect(page.locator('.trace__result')).toContainText('401 Unauthorized')
+  await expect(page.locator('.trace__result')).toContainText('Authentication required')
+  await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'No token' }))
+    .toHaveText('No token: stopped at Authentication, 401 Unauthorized.')
+})
+
+test('request trace shows where each failure stops and which test covers it', async ({ page }) => {
+  await page.goto('/projects/nc-news')
+  const steps = page.locator('.trace__steps > li')
+  await expect(steps).toHaveCount(7)
+
+  await page.getByRole('radio', { name: 'Too many writes' }).check()
+  await expect(steps.filter({ hasText: 'Write rate limit' })).toContainText('Stopped here')
+  await expect(steps.filter({ hasText: 'Authentication' })).toContainText('Not reached')
+  // The limiter answers directly, so the error handlers are not involved.
+  await expect(steps.filter({ hasText: 'Error handlers' })).toContainText('Not needed')
+  await expect(page.locator('.trace__result')).toContainText('shares a write quota across different resource IDs')
+
+  await page.getByRole('radio', { name: 'Blank comment' }).check()
+  await expect(steps.filter({ hasText: 'Controller' })).toContainText('Stopped here')
+  await expect(steps.filter({ hasText: 'Error handlers' })).toContainText('Sent the error response')
+})
+
+test('request trace code excerpts open from the keyboard and link to the source', async ({ page }) => {
+  await page.goto('/projects/nc-news')
+  const summary = page.getByText('Show the code for Authentication')
+  await summary.focus()
   await page.keyboard.press('Enter')
-  const terminal = page.getByRole('dialog', { name: 'Interactive developer terminal' })
-  await expect(terminal).toBeVisible()
-  const input = page.getByRole('textbox', { name: 'Type a terminal command' })
-  await expect(input).toBeFocused()
-
-  await input.fill('he')
-  await page.keyboard.press('Control+Space')
-  await expect(input).toHaveValue('help')
-  await page.keyboard.press('Tab')
-  await expect(input).not.toBeFocused()
-
-  await page.keyboard.press('Escape')
-  await expect(terminal).not.toBeVisible()
-  await expect(trigger).toBeFocused()
-})
-
-test('terminal history restores an unfinished command when navigating back down', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Open interactive terminal Easter egg' }).click()
-
-  const input = page.getByRole('textbox', { name: 'Type a terminal command' })
-  for (const command of ['ping', 'skills']) {
-    await input.fill(command)
-    await input.press('Enter')
-  }
-
-  await input.fill('unfinished draft')
-  await input.press('ArrowUp')
-  await expect(input).toHaveValue('skills')
-  await input.press('ArrowUp')
-  await expect(input).toHaveValue('ping')
-  await input.press('ArrowDown')
-  await expect(input).toHaveValue('skills')
-  await input.press('ArrowDown')
-  await expect(input).toHaveValue('unfinished draft')
-  await input.press('ArrowDown')
-  await expect(input).toHaveValue('unfinished draft')
-
-  await input.press('Escape')
-  await page.getByRole('button', { name: 'Open interactive terminal Easter egg' }).click()
-  const reopenedInput = page.getByRole('textbox', { name: 'Type a terminal command' })
-  await reopenedInput.press('ArrowUp')
-  await expect(reopenedInput).toHaveValue('')
-})
-
-test('terminal output is announced as a live log and clears correctly', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Open interactive terminal Easter egg' }).click()
-
-  const output = page.getByRole('log', { name: 'Terminal output' })
-  const input = page.getByRole('textbox', { name: 'Type a terminal command' })
-  await expect(output).toHaveAttribute('aria-live', 'polite')
-  await expect(output).toHaveAttribute('aria-relevant', 'additions')
-  await expect(output).toBeEmpty()
-
-  await input.fill('ping')
-  await input.press('Enter')
-  await expect(output).toContainText('PONG!')
-
-  await input.fill('clear')
-  await input.press('Enter')
-  await expect(output).toBeEmpty()
+  const step = page.locator('.trace__steps > li').filter({ hasText: 'Authentication' })
+  await expect(step.locator('pre')).toContainText('req.user = { username: payload.sub }')
+  await expect(step.getByRole('link', { name: /middleware\/auth\.js on GitHub/ }))
+    .toHaveAttribute('href', 'https://github.com/AOYousufi/NC-News-BE/blob/main/middleware/auth.js')
 })
 
 test('project details and work history meet serious WCAG A/AA checks', async ({ page }) => {

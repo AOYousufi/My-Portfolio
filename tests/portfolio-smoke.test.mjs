@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PROJECTS, findProjectById } from '../src/data/projects.js'
+import { SCENARIOS, STEPS, stepStates } from '../src/components/RequestTrace/traceData.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -20,6 +21,49 @@ test('every featured project has a unique, reachable case-study route', () => {
       assert.equal(new URL(link).protocol, 'https:')
     }
   }
+})
+
+test('every case study has the sections the template renders', () => {
+  for (const project of PROJECTS) {
+    assert.ok(project.summary && project.problem && project.contribution && project.team, project.id)
+    assert.ok(project.decisions.length >= 1, project.id)
+    assert.ok(Array.isArray(project.challenges), project.id)
+    assert.ok(project.quality.length >= 1, project.id)
+    assert.ok(project.system.client && project.system.api && project.system.stores.length, project.id)
+    assert.ok(project.system.caption, `${project.id} sketch needs a text equivalent`)
+  }
+})
+
+test('request trace scenarios stop at real steps and cite tests', () => {
+  const stepIds = STEPS.map((step) => step.id)
+  assert.equal(new Set(SCENARIOS.map((scenario) => scenario.id)).size, SCENARIOS.length)
+  for (const step of STEPS) {
+    assert.match(step.url, /^https:\/\/github\.com\/AOYousufi\/NC-News-BE\/blob\/main\//)
+    assert.ok(step.url.endsWith(step.file), step.id)
+  }
+  for (const scenario of SCENARIOS) {
+    if (scenario.stopsAt !== null) assert.ok(stepIds.includes(scenario.stopsAt), scenario.id)
+    assert.match(scenario.response.status, /^\d{3} /)
+    assert.ok(scenario.tests.length >= 1, `${scenario.id} must cite a test`)
+  }
+})
+
+test('trace step states follow the request path', () => {
+  const byId = (id) => SCENARIOS.find((scenario) => scenario.id === id)
+
+  const valid = stepStates(byId('valid'))
+  assert.equal(valid.notify, 'pass')
+  assert.equal(valid.errors, 'skip')
+
+  const noToken = stepStates(byId('no-token'))
+  assert.deepEqual([noToken.app, noToken.rate, noToken.auth, noToken.controller], ['pass', 'pass', 'stop', 'skip'])
+  assert.equal(noToken.errors, 'handled')
+
+  // The rate limiter replies itself instead of calling next(error).
+  const flood = stepStates(byId('flood'))
+  assert.equal(flood.rate, 'stop')
+  assert.equal(flood.auth, 'skip')
+  assert.equal(flood.errors, 'skip')
 })
 
 test('router has public pages, detail pages and a 404 fallback', () => {

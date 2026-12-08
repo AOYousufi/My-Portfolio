@@ -8,12 +8,12 @@ A responsive React portfolio presenting my work in software development and comm
 
 ## What you'll find
 
-- **Home:** introduction, current placement goal, strengths and technology stack.
+- **Home:** introduction, placement goal, selected projects and a note about volleyball.
 - **Projects:** three featured applications with consistent project cards and case studies.
 - **Education:** degree study and technical training.
 - **Work Experience:** commercial QA and other roles.
 - **Contact:** an email-client-based enquiry form, plus direct email and profile links.
-- **Interactive terminal:** optional Easter egg for visitors.
+- **Follow one request:** an interactive walkthrough in the NC News case study. Visitors pick what the client sends and see which layer handles it, the response, the code excerpt and the related test. Data lives in `src/components/RequestTrace/traceData.js`.
 
 ### Projects
 
@@ -27,7 +27,11 @@ Each project has a case study under `/projects/:projectId`. The cards and detail
 
 ## Stack
 
-React 19, React Router 7, Vite 6, JavaScript, CSS, GSAP, and Node.js for build and QA scripts. This portfolio is a **static frontend** and does not require a database or server API.
+React 19, React Router 7, Vite 6, JavaScript and plain CSS (no animation or UI libraries), self-hosted Archivo and Fragment Mono fonts, and Node.js for build and QA scripts. This portfolio is a **static frontend** and does not require a database or server API.
+
+## Design system
+
+"One-ink engineering print": everything is printed in a single cobalt ink on cool porcelain, with a cobalt-night dark theme that follows the visitor's system setting until they choose one. Colour, type, spacing and motion tokens live at the top of `src/index.css`; text colours meet WCAG AA in both themes. Motion is limited to responses to the visitor's actions and is removed under `prefers-reduced-motion`.
 
 ## Develop locally
 
@@ -68,7 +72,9 @@ The contact form opens the visitor's configured email application. **It does not
 
 ## Updating the portfolio
 
-- Change project information in `src/data/projects.js`.
+- Change project information in `src/data/projects.js`, experience in `src/data/experience.js` and education in `src/data/education.js`.
+- If you edit the inline theme script in `index.html`, update its `sha256-…` hash in the Content-Security-Policy in `public/_headers` (the release tests fail until you do).
+- Regenerate the link-preview image with `node scripts/gen-og-image.mjs` (needs the browser test tools below).
 - Add or change routes and page titles in `src/App.jsx`.
 - Keep `public/sitemap.xml` in sync with canonical routes.
 - Run `npm run verify` and the Chromium browser suite before opening a release PR.
