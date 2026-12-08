@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
 import { PROJECTS } from '../../data/projects'
 import ExternalLink from '../ExternalLink'
 import SystemSketch from '../SystemSketch/SystemSketch'
@@ -39,6 +40,7 @@ export default function ProjectList({ headingLevel = 3, compact = false }) {
               {!compact && project.live && (
                 <li><ExternalLink href={project.live}>
                   Open the live app<span className="visually-hidden">: {project.title}</span>
+                  <ArrowUpRight size={18} className="link-icon" aria-hidden="true" />
                 </ExternalLink></li>
               )}
               {!compact && project.demo && (

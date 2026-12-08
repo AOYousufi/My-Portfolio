@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import markUrl from '../assets/ay-mark.svg'
 import './Navbar.css'
 
 const NAV_LINKS = [
@@ -14,21 +16,9 @@ function isActive(pathname, to) {
   return pathname === to || pathname.startsWith(`${to}/`)
 }
 
-function ThemeIcon({ theme }) {
-  // A half-filled disc: the filled side shows which theme you would switch to.
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path
-        d={theme === 'dark' ? 'M12 3.5a8.5 8.5 0 0 0 0 17z' : 'M12 3.5a8.5 8.5 0 0 1 0 17z'}
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
-
 function Navbar() {
   const [open, setOpen] = useState(false)
+  const navRef = useRef(null)
   const menuToggleRef = useRef(null)
   const { pathname } = useLocation()
   const { theme, toggleTheme } = useTheme()
@@ -43,28 +33,38 @@ function Navbar() {
         menuToggleRef.current?.focus()
       }
     }
+    const onPointerDown = (event) => {
+      if (!navRef.current?.contains(event.target)) setOpen(false)
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [open])
+
+  const ThemeIcon = theme === 'dark' ? Sun : Moon
+  const MenuIcon = open ? X : Menu
 
   return (
     <header className="site-header">
-      <nav className="site-nav page" aria-label="Primary navigation">
-        <Link to="/" className="wordmark" aria-label="Ahmad Ozair Yousufi, home">
-          Ahmad Yousufi
+      <nav ref={navRef} className="site-nav page" aria-label="Primary navigation">
+        <Link to="/" className="wordmark" aria-label="Ahmad Yousufi, home">
+          <img src={markUrl} alt="" width="32" height="32" className="wordmark__mark" />
+          <span className="wordmark__name">Ahmad Yousufi</span>
         </Link>
 
-        {/* DOM order (toggle → links → theme) keeps keyboard order matching the layout at every width. */}
         <button
           ref={menuToggleRef}
           type="button"
-          className="menu-toggle"
+          className="icon-button menu-toggle"
           aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={open}
           aria-controls="primary-navigation"
           onClick={() => setOpen((value) => !value)}
         >
-          <span aria-hidden="true">{open ? 'Close' : 'Menu'}</span>
+          <MenuIcon size={20} aria-hidden="true" />
         </button>
 
         <ul id="primary-navigation" className={`site-nav__links${open ? ' is-open' : ''}`}>
@@ -72,7 +72,12 @@ function Navbar() {
             const active = isActive(pathname, to)
             return (
               <li key={to}>
-                <Link to={to} className="site-nav__link" aria-current={active ? 'page' : undefined}>
+                <Link
+                  to={to}
+                  className="site-nav__link"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
                   {label}
                 </Link>
               </li>
@@ -86,7 +91,7 @@ function Navbar() {
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
-          <ThemeIcon theme={theme} />
+          <ThemeIcon size={20} aria-hidden="true" />
         </button>
       </nav>
     </header>

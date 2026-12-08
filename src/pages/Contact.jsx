@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ExternalLink from '../components/ExternalLink'
 import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '../data/profile'
 import './Contact.css'
+
+const FORM_NAME = 'contact'
 
 const ERRORS = {
   name: 'Please enter your name.',
@@ -12,11 +14,18 @@ function Contact() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [botField, setBotField] = useState('')
   const [errors, setErrors] = useState({})
+  const [sendStatus, setSendStatus] = useState('idle')
   const [copyStatus, setCopyStatus] = useState('')
 
   const nameInputRef = useRef(null)
   const messageInputRef = useRef(null)
+  const sentRef = useRef(null)
+
+  useEffect(() => {
+    if (sendStatus === 'sent') sentRef.current?.focus()
+  }, [sendStatus])
 
   const copyEmail = async () => {
     try {
@@ -27,10 +36,9 @@ function Contact() {
     }
   }
 
-  // Native validation handles empty fields and the email format. These checks
-  // catch input that only contains spaces, and keep the error on screen.
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    if (sendStatus === 'sending') return
     const cleanName = name.trim()
     const cleanMessage = message.trim()
 
@@ -51,11 +59,28 @@ function Contact() {
       return
     }
 
-    const subject = encodeURIComponent(`Portfolio enquiry from ${cleanName}`)
-    const body = encodeURIComponent(
-      `Hi Ahmad,\n\n${cleanMessage}\n\nBest regards,\n${cleanName}\n${email.trim()}`
-    )
-    window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`
+    setSendStatus('sending')
+    try {
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          'form-name': FORM_NAME,
+          'bot-field': botField,
+          name: cleanName,
+          email: email.trim(),
+          message: cleanMessage,
+        }).toString(),
+      })
+      setSendStatus(response.ok ? 'sent' : 'failed')
+    } catch {
+      setSendStatus('failed')
+    }
+  }
+
+  const startNewMessage = () => {
+    setMessage('')
+    setSendStatus('idle')
   }
 
   const clearError = (field, input) => {
@@ -102,71 +127,112 @@ function Contact() {
       <section className="sheet" aria-labelledby="form-heading">
         <h2 id="form-heading" className="sheet__label">Write a message</h2>
         <div className="sheet__body">
-          <p className="contact-form__note">
-            This form doesn’t send anything by itself. It opens your email application with your
-            message filled in; press Send there to deliver your message.
-          </p>
-
-          <form className="contact-form" onSubmit={handleSubmit}>
-            <div className="field">
-              <label htmlFor="contact-name" className="field__label">Name</label>
-              <input
-                id="contact-name"
-                ref={nameInputRef}
-                type="text"
-                autoComplete="name"
-                maxLength={100}
-                className="field__input"
-                value={name}
-                onChange={(e) => {
-                  clearError('name', e.currentTarget)
-                  setName(e.target.value)
-                }}
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                required
-              />
-              {errors.name && <p id="contact-name-error" className="field__error">{errors.name}</p>}
+          {sendStatus === 'sent' ? (
+            <div className="contact-sent" ref={sentRef} tabIndex={-1}>
+              <h3 className="heading">Message sent</h3>
+              <p>Thanks, {name.trim()}. I’ll reply to {email.trim()}.</p>
+              <button type="button" className="button button--quiet" onClick={startNewMessage}>
+                Write another message
+              </button>
             </div>
+          ) : (
+            <>
+              <p className="contact-form__note">
+                Your message comes straight to my inbox, and I’ll reply to the email address you give.
+                The form is handled by Netlify, which hosts this site.
+              </p>
 
-            <div className="field">
-              <label htmlFor="contact-email" className="field__label">Email</label>
-              <input
-                id="contact-email"
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                className="field__input"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
+              <form className="contact-form" name={FORM_NAME} onSubmit={handleSubmit}>
+                <p hidden>
+                  <label>
+                    Leave this field empty
+                    <input
+                      name="bot-field"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={botField}
+                      onChange={(e) => setBotField(e.target.value)}
+                    />
+                  </label>
+                </p>
 
-            <div className="field">
-              <label htmlFor="contact-message" className="field__label">Message</label>
-              <p id="contact-message-hint" className="field__hint">At least 10 characters.</p>
-              <textarea
-                id="contact-message"
-                ref={messageInputRef}
-                className="field__input field__input--area"
-                rows={6}
-                minLength={10}
-                maxLength={3000}
-                value={message}
-                onChange={(e) => {
-                  clearError('message', e.currentTarget)
-                  setMessage(e.target.value)
-                }}
-                aria-invalid={errors.message ? true : undefined}
-                aria-describedby={errors.message ? 'contact-message-hint contact-message-error' : 'contact-message-hint'}
-                required
-              />
-              {errors.message && <p id="contact-message-error" className="field__error">{errors.message}</p>}
-            </div>
+                <div className="field">
+                  <label htmlFor="contact-name" className="field__label">Name</label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    ref={nameInputRef}
+                    type="text"
+                    autoComplete="name"
+                    maxLength={100}
+                    className="field__input"
+                    value={name}
+                    onChange={(e) => {
+                      clearError('name', e.currentTarget)
+                      setName(e.target.value)
+                    }}
+                    aria-invalid={errors.name ? true : undefined}
+                    aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                    required
+                  />
+                  {errors.name && <p id="contact-name-error" className="field__error">{errors.name}</p>}
+                </div>
 
-            <button type="submit" className="button">Draft email in my email app</button>
-          </form>
+                <div className="field">
+                  <label htmlFor="contact-email" className="field__label">Email</label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    className="field__input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="contact-message" className="field__label">Message</label>
+                  <p id="contact-message-hint" className="field__hint">At least 10 characters.</p>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    ref={messageInputRef}
+                    className="field__input field__input--area"
+                    rows={6}
+                    minLength={10}
+                    maxLength={3000}
+                    value={message}
+                    onChange={(e) => {
+                      clearError('message', e.currentTarget)
+                      setMessage(e.target.value)
+                    }}
+                    aria-invalid={errors.message ? true : undefined}
+                    aria-describedby={errors.message ? 'contact-message-hint contact-message-error' : 'contact-message-hint'}
+                    required
+                  />
+                  {errors.message && <p id="contact-message-error" className="field__error">{errors.message}</p>}
+                </div>
+
+                <button
+                  type="submit"
+                  className="button"
+                  aria-disabled={sendStatus === 'sending' ? true : undefined}
+                >
+                  {sendStatus === 'sending' ? 'Sending…' : 'Send message'}
+                </button>
+
+                {sendStatus === 'failed' && (
+                  <p className="field__error" role="alert">
+                    Your message wasn’t sent. Please try again, or email me directly
+                    at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+                  </p>
+                )}
+              </form>
+            </>
+          )}
         </div>
       </section>
     </div>

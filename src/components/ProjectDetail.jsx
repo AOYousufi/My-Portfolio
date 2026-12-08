@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
 import { PROJECTS, findProjectById } from '../data/projects'
 import NotFound from '../pages/NotFound'
 import ExternalLink from './ExternalLink'
@@ -64,7 +65,12 @@ export default function ProjectDetail() {
         </dl>
 
         <ul className="text-links case__links" aria-label={`${project.title} links`}>
-          {project.live && <li><ExternalLink href={project.live}>Open the live app</ExternalLink></li>}
+          {project.live && (
+            <li><ExternalLink href={project.live}>
+              Open the live app
+              <ArrowUpRight size={18} className="link-icon" aria-hidden="true" />
+            </ExternalLink></li>
+          )}
           {project.demo && <li><ExternalLink href={project.demo.url}>{project.demo.label}</ExternalLink></li>}
           {project.repositories.map(({ label, url }) => (
             <li key={url}><ExternalLink href={url}>{label}</ExternalLink></li>

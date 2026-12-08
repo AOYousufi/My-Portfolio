@@ -54,7 +54,6 @@ test('request trace shows where each failure stops and which test covers it', as
   await page.getByRole('radio', { name: 'Too many writes' }).check()
   await expect(steps.filter({ hasText: 'Write rate limit' })).toContainText('Stopped here')
   await expect(steps.filter({ hasText: 'Authentication' })).toContainText('Not reached')
-  // The limiter answers directly, so the error handlers are not involved.
   await expect(steps.filter({ hasText: 'Error handlers' })).toContainText('Not needed')
   await expect(page.locator('.trace__result')).toContainText('shares a write quota across different resource IDs')
 

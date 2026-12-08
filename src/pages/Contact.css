@@ -44,6 +44,17 @@
   justify-self: start;
 }
 
+.contact-form .button[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.contact-sent {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 38rem;
+}
+
 .field {
   display: grid;
   gap: var(--space-2);
@@ -76,7 +87,7 @@
 }
 
 .field__input:focus-visible {
-  border-color: var(--cobalt);
+  border-color: var(--accent);
   outline-offset: 1px;
 }
 

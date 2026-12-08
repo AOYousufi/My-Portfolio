@@ -12,7 +12,7 @@ A responsive React portfolio presenting my work in software development and comm
 - **Projects:** three featured applications with consistent project cards and case studies.
 - **Education:** degree study and technical training.
 - **Work Experience:** commercial QA and other roles.
-- **Contact:** an email-client-based enquiry form, plus direct email and profile links.
+- **Contact:** an enquiry form that sends through Netlify Forms, plus direct email and profile links.
 - **Follow one request:** an interactive walkthrough in the NC News case study. Visitors pick what the client sends and see which layer handles it, the response, the code excerpt and the related test. Data lives in `src/components/RequestTrace/traceData.js`.
 
 ### Projects
@@ -31,7 +31,7 @@ React 19, React Router 7, Vite 6, JavaScript and plain CSS (no animation or UI l
 
 ## Design system
 
-"One-ink engineering print": everything is printed in a single cobalt ink on cool porcelain, with a cobalt-night dark theme that follows the visitor's system setting until they choose one. Colour, type, spacing and motion tokens live at the top of `src/index.css`; text colours meet WCAG AA in both themes. Motion is limited to responses to the visitor's actions and is removed under `prefers-reduced-motion`.
+Two themes: Photocopy + Vermilion (warm paper, near-black ink, vermilion accent) and Chocolate + Ice Blue (dark chocolate, cream headings, ice-blue accent). The site follows the visitor's system setting until they choose a theme, and then remembers the choice. The AY monogram (`src/assets/ay-mark.svg`, also `public/favicon.svg`) stays a vermilion square in both themes. Colour, type, spacing and motion tokens live at the top of `src/index.css`; text colours meet WCAG AA in both themes. Motion is limited to responses to the visitor's actions and is removed under `prefers-reduced-motion`.
 
 ## Develop locally
 
@@ -68,7 +68,7 @@ npx playwright test
 
 The Vite output goes into `dist/`. The `public/_redirects` file ensures direct links to React routes work when served by Netlify. `public/_headers` adds browser security headers and immutable caching for hashed assets.
 
-The contact form opens the visitor's configured email application. **It does not send a message directly from the browser**; visitors must press Send in their email app.
+The contact form sends messages through [Netlify Forms](https://docs.netlify.com/forms/setup/). A hidden form named `contact` in `index.html` lets Netlify register it at deploy time; `src/pages/Contact.jsx` posts the same fields to it, with a `bot-field` honeypot against spam. Submissions only work on the deployed site. Locally, the form shows its error message and offers the direct email address. To get submissions by email, enable form detection in the Netlify site settings and add an email notification for the `contact` form.
 
 ## Updating the portfolio
 

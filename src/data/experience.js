@@ -1,5 +1,3 @@
-// Professional history. `kind` separates software and QA work from other jobs
-// so recruiters can tell commercial engineering experience apart at a glance.
 export const EXPERIENCE = [
   {
     id: 'next-15',

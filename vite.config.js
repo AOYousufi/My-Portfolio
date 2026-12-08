@@ -1,9 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Preload the Latin subset of the Archivo variable font. Every page uses it,
-// and preloading stops text from reflowing (layout shift) when it swaps in.
-// The file name is fingerprinted at build time, so it is looked up here.
 function preloadPrimaryFont() {
   return {
     name: 'preload-primary-font',
@@ -25,7 +22,9 @@ function preloadPrimaryFont() {
   }
 }
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), preloadPrimaryFont()],
+  build: {
+    assetsInlineLimit: (filePath) => (filePath.endsWith('.webp') ? false : undefined),
+  },
 })

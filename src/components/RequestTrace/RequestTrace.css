@@ -11,8 +11,6 @@
   font-size: 0.92em;
 }
 
-/* ---------- Scenario picker ---------- */
-
 .trace__scenarios {
   margin: 0 0 var(--space-6);
   padding: 0;
@@ -54,7 +52,7 @@
   width: 1.05rem;
   height: 1.05rem;
   margin: 0;
-  accent-color: var(--cobalt);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -63,8 +61,6 @@
   background: var(--ink);
   color: var(--paper);
 }
-
-/* The native radio stays visible as the real control; give it room to show focus. */
 .trace__option input:focus-visible {
   outline-offset: 4px;
 }
@@ -72,8 +68,6 @@
 .trace__option:has(input:checked) input:focus-visible {
   outline-color: var(--paper);
 }
-
-/* ---------- Steps ---------- */
 
 .trace__layout {
   display: grid;
@@ -90,9 +84,6 @@
   .trace__path {
     grid-area: path;
   }
-
-  /* Not sticky: the panel can be taller than a laptop viewport, and a sticky
-     panel would hide its own "Proved by" list until the steps end. */
   .trace__result {
     grid-area: result;
   }
@@ -118,9 +109,6 @@
   gap: var(--space-4);
   max-width: none;
 }
-
-/* Connector from this step's marker down to the next one. Inked only when the
-   request travelled it; the per-step delay reads as a signal moving down. */
 .trace-step:not(:last-child)::before {
   content: '';
   position: absolute;
@@ -152,8 +140,6 @@
   border-color: var(--ink);
   background: var(--ink);
 }
-
-/* Stop is a square, not just a different colour. */
 .is-stop .trace-step__marker {
   border-color: var(--stop);
   border-radius: 2px;
@@ -211,7 +197,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--cobalt);
+  color: var(--accent);
   font-weight: 600;
   cursor: pointer;
 }
@@ -235,12 +221,9 @@
   background: var(--sheet);
   font-size: 0.82rem;
   line-height: 1.55;
-  /* Wrap instead of scrolling sideways so nothing hides at 320px or 400% zoom. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
-/* ---------- Result ---------- */
 
 .trace__result {
   padding: var(--space-5);

@@ -29,7 +29,7 @@ test('every case study works directly and invalid paths show 404', async ({ page
   await expect(page).toHaveURL('/')
 })
 
-test('email form retains required validation and explains mailto', async ({ page }) => {
+test('contact form retains required validation and says where messages go', async ({ page }) => {
   await page.goto('/contact')
   const name = page.getByLabel('Name', { exact: true })
   const email = page.getByLabel('Email', { exact: true })
@@ -37,20 +37,19 @@ test('email form retains required validation and explains mailto', async ({ page
   await expect(name).toHaveAttribute('required', '')
   await expect(email).toHaveAttribute('type', 'email')
   await expect(message).toHaveAttribute('required', '')
-  await expect(page.getByText(/press Send there to deliver your message/)).toBeVisible()
+  await expect(page.getByText(/comes straight to my inbox/)).toBeVisible()
   await name.fill('Portfolio Visitor')
   await email.fill('invalid-address')
   await message.fill('I would like to discuss a placement opportunity.')
   expect(await email.evaluate((input) => input.checkValidity())).toBe(false)
 })
 
-
 test('contact form rejects whitespace-only names and messages', async ({ page }) => {
   await page.goto('/contact')
   const name = page.getByLabel('Name', { exact: true })
   const email = page.getByLabel('Email', { exact: true })
   const message = page.getByLabel('Message', { exact: true })
-  const submit = page.getByRole('button', { name: /Draft email in my email app/ })
+  const submit = page.getByRole('button', { name: 'Send message' })
 
   await name.fill('   ')
   await email.fill('visitor@example.com')
@@ -68,6 +67,81 @@ test('contact form rejects whitespace-only names and messages', async ({ page })
 
   await message.fill('A real message about a placement.')
   expect(await message.evaluate((input) => input.validity.customError)).toBe(false)
+})
+
+async function mockFormEndpoint(page, status) {
+  const posts = []
+  await page.route((url) => url.pathname === '/', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    posts.push(new URLSearchParams(route.request().postData()))
+    return route.fulfill({ status, body: '' })
+  })
+  return posts
+}
+
+async function fillContactForm(page) {
+  await page.getByLabel('Name', { exact: true }).fill('Portfolio Visitor')
+  await page.getByLabel('Email', { exact: true }).fill('visitor@example.com')
+  await page.getByLabel('Message', { exact: true }).fill('I would like to discuss a placement opportunity.')
+  await page.getByRole('button', { name: 'Send message' }).click()
+}
+
+test('contact form sends the message and confirms it', async ({ page }) => {
+  const posts = await mockFormEndpoint(page, 200)
+  await page.goto('/contact')
+  await fillContactForm(page)
+
+  await expect(page.getByRole('heading', { name: 'Message sent' })).toBeVisible()
+  await expect(page.locator('.contact-sent')).toBeFocused()
+  await expect(page.getByText('I’ll reply to visitor@example.com.')).toBeVisible()
+  expect(posts).toHaveLength(1)
+  expect(Object.fromEntries(posts[0])).toEqual({
+    'form-name': 'contact',
+    'bot-field': '',
+    name: 'Portfolio Visitor',
+    email: 'visitor@example.com',
+    message: 'I would like to discuss a placement opportunity.',
+  })
+
+  await page.getByRole('button', { name: 'Write another message' }).click()
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('')
+})
+
+test('a failed send keeps the message and offers direct email', async ({ page }) => {
+  await mockFormEndpoint(page, 500)
+  await page.goto('/contact')
+  await fillContactForm(page)
+
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Your message wasn’t sent')
+  await expect(alert.getByRole('link', { name: 'ozairyousufi1400@gmail.com' })).toHaveAttribute('href', 'mailto:ozairyousufi1400@gmail.com')
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('I would like to discuss a placement opportunity.')
+})
+
+test('mobile menu closes on Escape, on outside clicks and on the current page link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/projects')
+  const toggle = page.getByRole('button', { name: 'Open navigation menu' })
+  const panel = page.locator('#primary-navigation')
+
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(panel).toBeVisible()
+  await expect(panel.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Tab')
+  await expect(panel.getByRole('link', { name: 'Projects' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Open navigation menu' })).toBeFocused()
+
+  await toggle.click()
+  await page.mouse.click(20, 600)
+  await expect(panel).toBeHidden()
+
+  await toggle.click()
+  await panel.getByRole('link', { name: 'Projects' }).click()
+  await expect(panel).toBeHidden()
+  await expect(page).toHaveURL(/\/projects$/)
 })
 
 test('mobile menu works without horizontal overflow', async ({ page }) => {
@@ -114,12 +188,10 @@ test('without a saved choice the theme follows the system setting', async ({ pag
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
 
-  // A system change mid-visit is followed without a reload...
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible()
 
-  // ...until the visitor makes their own choice.
   await page.getByRole('button', { name: 'Switch to dark mode' }).click()
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -154,7 +226,7 @@ test('a chosen theme persists between routes and refreshes', async ({ page }) =>
   await page.goto('/')
   await page.getByRole('button', { name: 'Switch to dark mode' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0d1733')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#32231e')
   await page.goto('/education')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

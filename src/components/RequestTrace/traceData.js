@@ -1,7 +1,3 @@
-// A walkthrough of one real request in the NC News API:
-//   POST /api/articles/:article_id/comments
-// Code excerpts are shortened from the repository but otherwise verbatim.
-// Status codes, messages and test names match the source at the time of writing.
 const REPO = 'https://github.com/AOYousufi/NC-News-BE/blob/main/'
 
 export const TRACE_ENDPOINT = 'POST /api/articles/:article_id/comments'
@@ -214,12 +210,8 @@ export const SCENARIOS = [
   },
 ]
 
-// Works out what happened at each step for a scenario:
-// 'pass' — the step ran and handed on, 'stop' — the step ended the request,
-// 'handled' — the error handlers produced the response, 'skip' — never reached.
 export function stepStates(scenario) {
   const stopIndex = scenario.stopsAt ? STEP_IDS.indexOf(scenario.stopsAt) : -1
-  // The rate limiter answers by itself; every other failure goes through next(error).
   const usesErrorHandlers = scenario.stopsAt !== null && scenario.stopsAt !== 'rate'
 
   return Object.fromEntries(STEPS.map((step, index) => {

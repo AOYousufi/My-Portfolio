@@ -1,8 +1,5 @@
 import './SystemSketch.css'
 
-// A small architecture drawing built from the project's real structure:
-// client → API → data stores or external services. The caption carries the
-// same information in words, so the drawing itself is hidden from screen readers.
 export default function SystemSketch({ system, compact = false }) {
   const { client, api, stores, caption } = system
 

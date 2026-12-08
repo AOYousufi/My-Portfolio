@@ -32,6 +32,11 @@ test('deployment keeps SPA deep links and search discovery files', () => {
   assert.match(read('robots.txt'), /Sitemap:/i)
 })
 
+test('built page keeps the form Netlify registers for contact messages', () => {
+  const html = read('index.html')
+  assert.match(html, /<form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>/)
+})
+
 test('production host headers protect content and cache fingerprinted assets', () => {
   const headers = read('_headers')
   for (const directive of [
@@ -55,8 +60,6 @@ test('content security policy allows exactly the inline scripts the page runs', 
   assert.match(csp, /frame-ancestors 'none'/)
   assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/)
 
-  // Executable inline scripts (not JSON-LD data blocks) must each be allowed by hash.
-  // If you edit the theme script in index.html, update the hash in public/_headers.
   const html = read('index.html')
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]
     .filter(([, attributes]) => !/application\/ld\+json/.test(attributes))

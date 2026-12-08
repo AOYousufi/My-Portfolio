@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Apply the saved theme (or the system preference) before styles render to prevent a flash. Keep in step with ThemeContext.jsx. -->
     <script>
       (function () {
         var theme;
@@ -15,31 +14,28 @@
         document.documentElement.dataset.theme = theme;
         if (theme === 'dark') {
           document.addEventListener('DOMContentLoaded', function () {
-            document.querySelector('meta[name="theme-color"]').content = '#0d1733';
+            document.querySelector('meta[name="theme-color"]').content = '#32231e';
           });
         }
       })();
     </script>
 
-    <!-- Primary SEO -->
     <title>Ahmad Ozair Yousufi | Software Developer &amp; QA Tester</title>
     <meta name="description" content="Software Development student and commercial QA tester who builds and tests full-stack JavaScript applications. Seeking a 2027 UK software engineering placement." />
     <meta name="author" content="Ahmad Ozair Yousufi" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://ahmadyousufi.dev/" />
 
-    <!-- Favicons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png" />
-    <meta name="theme-color" content="#edf0f4" />
+    <meta name="theme-color" content="#f1eee6" />
 
-    <!-- Open Graph (LinkedIn and other link previews) -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ahmadyousufi.dev/" />
     <meta property="og:title" content="Ahmad Ozair Yousufi | Software Developer &amp; QA Tester" />
-    <meta property="og:description" content="I build full-stack web apps and test them like they are going to production. Seeking a 2027 UK software engineering placement." />
+    <meta property="og:description" content="I build web apps and look for what breaks. Seeking a 2027 UK software engineering placement." />
     <meta property="og:image" content="https://ahmadyousufi.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -49,10 +45,9 @@
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Ahmad Ozair Yousufi | Software Developer &amp; QA Tester" />
-    <meta name="twitter:description" content="I build full-stack web apps and test them like they are going to production." />
+    <meta name="twitter:description" content="I build web apps and look for what breaks." />
     <meta name="twitter:image" content="https://ahmadyousufi.dev/og-image.png" />
 
-    <!-- Structured data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -84,6 +79,12 @@
     </script>
   </head>
   <body>
+    <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <textarea name="message"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
     <noscript>
       <p style="max-width:40rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.5;">
         This portfolio needs JavaScript. You can reach Ahmad Ozair Yousufi at

@@ -1,7 +1,5 @@
 import './Ledger.css'
 
-// A dated list used for experience and education: dates in a left column,
-// details on the right. Entries are passed in newest first.
 export function Ledger({ children }) {
   return <ol className="ledger">{children}</ol>
 }

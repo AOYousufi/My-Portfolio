@@ -1,4 +1,3 @@
-// Links that leave the site open in a new tab, and say so to screen readers.
 export default function ExternalLink({ href, children, ...rest }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" {...rest}>

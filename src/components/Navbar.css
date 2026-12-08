@@ -5,9 +5,6 @@
   background: var(--paper);
   border-bottom: 1px solid var(--rule);
 }
-
-/* On short viewports (landscape phones, 200–400% zoom) a sticky header would
-   cover too much of the page and could hide the focused element. */
 @media (max-height: 520px) {
   .site-header {
     position: static;
@@ -15,11 +12,10 @@
 }
 
 .site-nav {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr auto auto;
-  grid-template-areas:
-    'brand toggle theme'
-    'links links links';
+  grid-template-areas: 'brand toggle theme';
   align-items: center;
   column-gap: var(--space-2);
   min-height: 4rem;
@@ -28,7 +24,10 @@
 .wordmark {
   grid-area: brand;
   justify-self: start;
-  padding-block: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
   color: var(--ink);
   font-size: var(--step-1);
   font-stretch: var(--wide);
@@ -38,19 +37,34 @@
   white-space: nowrap;
 }
 
-.wordmark:hover {
-  color: var(--cobalt);
+.wordmark__mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 
-/* Narrow phones (and 400% zoom): tighten the wordmark so it never meets the menu button. */
+.wordmark:hover {
+  color: var(--accent);
+}
 @media (max-width: 400px) {
   .wordmark {
+    gap: var(--space-2);
     font-size: var(--step-0);
     font-stretch: var(--semi-wide);
   }
 }
 
-.menu-toggle,
+@media (max-width: 339px) {
+  .wordmark__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -64,16 +78,21 @@
   cursor: pointer;
 }
 
-.menu-toggle {
-  grid-area: toggle;
-  padding-inline: var(--space-4);
-  border-color: var(--rule-strong);
-  font-stretch: var(--semi-wide);
-  font-weight: 600;
+.icon-button svg {
+  flex: none;
 }
 
-.icon-button:hover,
-.menu-toggle:hover {
+.menu-toggle {
+  grid-area: toggle;
+  border-color: var(--rule-strong);
+}
+
+.menu-toggle[aria-expanded='true'] {
+  border-color: var(--ink);
+  background: var(--wash);
+}
+
+.icon-button:hover {
   background: var(--wash);
 }
 
@@ -82,32 +101,49 @@
 }
 
 .site-nav__links {
-  grid-area: links;
   display: none;
-  padding: 0 0 var(--space-4);
+  padding: 0;
   list-style: none;
 }
 
 .site-nav__links.is-open {
+  position: absolute;
+  top: calc(100% + 1px);
+  right: var(--gutter);
+  z-index: 1;
   display: grid;
+  width: min(16rem, calc(100% - 2 * var(--gutter)));
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--sheet);
+}
+
+.site-nav__links.is-open li + li {
+  border-top: 1px solid var(--rule);
 }
 
 .site-nav__link {
-  display: block;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) 0;
   color: var(--ink);
-  font-size: var(--step-1);
   font-stretch: var(--semi-wide);
   font-weight: 600;
   text-decoration: none;
 }
 
+.site-nav__link:hover {
+  color: var(--accent);
+}
+
 .site-nav__link[aria-current='page'] {
-  color: var(--cobalt);
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
+  text-underline-offset: 0.35em;
 }
 
 @media (min-width: 760px) {
@@ -123,20 +159,18 @@
 
   .site-nav__links,
   .site-nav__links.is-open {
+    position: static;
+    grid-area: links;
     display: flex;
     justify-content: flex-end;
     gap: var(--space-5);
+    width: auto;
     padding: 0;
+    border: 0;
+    background: none;
   }
 
-  .site-nav__link {
-    padding: var(--space-3) 0;
+  .site-nav__links.is-open li + li {
     border-top: 0;
-    font-size: var(--step-0);
-    font-weight: 600;
-  }
-
-  .site-nav__link:hover {
-    color: var(--cobalt);
   }
 }

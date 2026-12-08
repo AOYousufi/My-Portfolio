@@ -1,6 +1,3 @@
-// Single source of truth for project listings, case studies and route smoke checks.
-// Every claim here is taken from the project's own repositories (README, docs,
-// tests and git history). If something isn't documented there, it isn't here.
 export const PROJECTS = [
   {
     id: 'nc-news',

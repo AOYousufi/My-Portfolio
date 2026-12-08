@@ -3,10 +3,9 @@ import ProjectList from '../components/ProjectList/ProjectList'
 import ExternalLink from '../components/ExternalLink'
 import { EXPERIENCE } from '../data/experience'
 import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '../data/profile'
-import portrait352Avif from '../assets/portrait-352.avif'
-import portrait704Avif from '../assets/portrait-704.avif'
-import portrait352 from '../assets/portrait-352.jpg'
-import portrait704 from '../assets/portrait-704.jpg'
+import portrait176 from '../assets/portrait-176.webp'
+import portrait352 from '../assets/portrait-352.webp'
+import portrait704 from '../assets/portrait-704.webp'
 import './Home.css'
 
 const [MOST_RECENT_ROLE] = EXPERIENCE
@@ -37,11 +36,10 @@ function Home() {
 
         <figure className="hero__portrait">
           <picture>
-            <source type="image/avif" srcSet={`${portrait352Avif} 352w, ${portrait704Avif} 704w`} sizes="(min-width: 900px) 352px, 88px" />
             <img
               src={portrait352}
-              srcSet={`${portrait352} 352w, ${portrait704} 704w`}
-              sizes="(min-width: 900px) 352px, 88px"
+              srcSet={`${portrait176} 176w, ${portrait352} 352w, ${portrait704} 704w`}
+              sizes="(min-width: 900px) min(352px, 30vw), 88px"
               width="352"
               height="440"
               alt="Portrait of Ahmad Ozair Yousufi"

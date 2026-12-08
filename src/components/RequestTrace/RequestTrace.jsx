@@ -55,8 +55,6 @@ export default function RequestTrace() {
         </div>
       </fieldset>
 
-      {/* The outcome comes first so it sits right under the picker on small
-          screens; on wide screens the grid moves it beside the path. */}
       <div className="trace__layout">
         <div className="trace__result">
           <h3 className="trace__result-heading">Request</h3>
@@ -68,7 +66,6 @@ export default function RequestTrace() {
           ].join('\n')}</code></pre>
 
           <h3 className="trace__result-heading">Response</h3>
-          {/* The status line carries pass/stop with the same marker shapes as the steps. */}
           <pre className="trace__http"><code><span className={`trace__status ${scenario.stopsAt ? 'is-stop' : 'is-pass'}`}>
             {`HTTP/1.1 ${scenario.response.status}`}
           </span>{'\n' + [
@@ -98,7 +95,6 @@ export default function RequestTrace() {
             {STEPS.map((step, index) => {
               const state = states[step.id]
               const next = STEPS[index + 1]
-              // Draw the connector to the next step only if the request travelled it.
               const travelled = state === 'pass' && next && states[next.id] !== 'skip'
               return (
                 <li

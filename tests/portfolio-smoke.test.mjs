@@ -59,7 +59,6 @@ test('trace step states follow the request path', () => {
   assert.deepEqual([noToken.app, noToken.rate, noToken.auth, noToken.controller], ['pass', 'pass', 'stop', 'skip'])
   assert.equal(noToken.errors, 'handled')
 
-  // The rate limiter replies itself instead of calling next(error).
   const flood = stepStates(byId('flood'))
   assert.equal(flood.rate, 'stop')
   assert.equal(flood.auth, 'skip')
@@ -88,10 +87,25 @@ test('search sitemap includes every project and primary page', () => {
   assert.ok(read('../public/_redirects').includes('/index.html'))
 })
 
-test('contact is explicitly email-client based and retains HTML validation', () => {
+test('contact form posts to Netlify Forms and retains HTML validation', () => {
   const contact = read('../src/pages/Contact.jsx')
-  assert.match(contact, /mailto:/)
+  assert.match(contact, /mailto:/, 'Direct email fallback is missing')
   assert.match(contact, /type="email"/)
   assert.match(contact, /required/)
   assert.doesNotMatch(contact, /noValidate/)
+  assert.match(contact, /const FORM_NAME = 'contact'/)
+  assert.match(contact, /'form-name': FORM_NAME/)
+})
+
+test('the Netlify detection form in index.html matches the fields the page sends', () => {
+  const html = read('../index.html')
+  const contact = read('../src/pages/Contact.jsx')
+  const form = html.match(/<form name="contact"[^>]*>([\s\S]*?)<\/form>/)
+  assert.ok(form, 'index.html needs the hidden "contact" form for Netlify detection')
+  assert.match(form[0], /data-netlify="true"/)
+  assert.match(form[0], /netlify-honeypot="bot-field"/)
+  for (const field of ['name', 'email', 'message', 'bot-field']) {
+    assert.ok(form[1].includes(`name="${field}"`), `index.html form is missing ${field}`)
+    assert.ok(contact.includes(`name="${field}"`), `Contact.jsx is missing ${field}`)
+  }
 })

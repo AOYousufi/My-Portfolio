@@ -18,10 +18,6 @@ import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 import './App.css'
 
-// Routes are bundled together on purpose. Lazy-loading them was measured:
-// the route chunks were ~5 KB gzipped in total, and loading them separately
-// caused a visible layout shift (Lighthouse CLS ≈ 0.28) on direct visits.
-
 const SITE_NAME = 'Ahmad Ozair Yousufi'
 const SITE_URL = 'https://ahmadyousufi.dev'
 const DEFAULT_DESCRIPTION = 'Software Development student and commercial QA tester who builds and tests full-stack JavaScript applications. Seeking a 2027 UK software engineering placement.'

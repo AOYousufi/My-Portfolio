@@ -41,7 +41,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Pinned browser-only tools; the app's production lockfile is unchanged.
       - run: npm install --no-save --no-package-lock --ignore-scripts @playwright/test@1.56.1 @axe-core/playwright@4.11.0
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
