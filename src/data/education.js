@@ -31,13 +31,13 @@ export const EDUCATION = [
   },
   {
     id: 'faqir-frozi',
-    institution: 'Faqir Frozi High School',
-    qualification: 'Secondary Education (GCSE equivalent)',
+    institution: 'Faqir Frozi High School, Afghanistan',
+    qualification: '12th Grade Graduation Certificate',
     period: '2017 – 2020',
     status: 'Completed',
     description:
-      'Strong academic results across Mathematics, Science, and English. Developed critical thinking, problem-solving skills, and teamwork through coursework and extracurricular activities.',
-    topics: ['Mathematics', 'Science', 'Critical Thinking'],
+      'Secondary school certificate awarded by Afghanistan’s Ministry of Education in 2020. UK ENIC rates it at RQF Level 2, comparable to GCSEs at grades 9–4 (A*–C), including GCSE Maths.',
+    topics: ['Mathematics', 'English as a second language'],
   },
 ]
 
